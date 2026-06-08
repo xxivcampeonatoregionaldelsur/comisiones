@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏆 Gestión de Comisiones · XXIV Campeonato Regional del Sur</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   GESTIÓN DE COMISIONES — XXIV CAMPEONATO REGIONAL DEL SUR
+   Módulo Planner integrado · Compatible con sistema existente
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg:#07090f; --field:#0b0e18; --s1:#0f1220; --s2:#141829; --s3:#1a1f30;
+  --border:#1e2438; --border2:#272d42;
+  --gold:#FFD700; --gold2:#FFA500;
+  --red:#E8002D; --blue:#0066CC; --mint:#00E676; --silver:#B0BEC5;
+  --text:#EEF0F8; --muted:#5A6280; --danger:#FF1744; --r:6px;
+  --font-h:'Barlow Condensed',sans-serif; --font-b:'Barlow',sans-serif;
+  --ok:#00E676; --ok-bg:rgba(0,230,118,.12); --ok-border:rgba(0,230,118,.28);
+  --err:#FF1744; --err-bg:rgba(255,23,68,.12); --err-border:rgba(255,23,68,.28);
+  --warn:#FFA500; --warn-bg:rgba(255,165,0,.12);
+  --touch-min:48px; --touch-btn:52px;
+  --t-fast:100ms; --t-med:180ms;
+  /* Colores por estado de tarea */
+  --col-pending:#1a1f30; --col-pending-b:#FFD700;
+  --col-inprog:#0f1a2e; --col-inprog-b:#0066CC;
+  --col-done:#0a1a12; --col-done-b:#00E676;
+  --col-late:#1a0a0f; --col-late-b:#FF1744;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--font-b);
+  font-size:14px;min-height:100vh;overflow-x:hidden;
+  background-image:radial-gradient(ellipse 80% 40% at 50% -10%,rgba(0,102,204,.08) 0%,transparent 60%);
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ── SCROLLBAR ──────────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--field)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+/* ── HEADER ─────────────────────────────────────────────────── */
+header{
+  background:var(--s1);border-bottom:3px solid var(--gold);
+  padding:0 20px;display:flex;align-items:stretch;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  background-image:repeating-linear-gradient(-60deg,transparent,transparent 80px,rgba(255,215,0,.012) 80px,rgba(255,215,0,.012) 81px);
+}
+.brand-wrap{display:flex;align-items:center;gap:10px;padding:8px 0;}
+.brand-logo{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold2),var(--gold));
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;border:2px solid var(--gold);
+  box-shadow:0 0 16px rgba(255,215,0,.2);
+}
+.brand{font-family:var(--font-h);font-size:10px;font-weight:700;color:var(--muted);letter-spacing:2px;text-transform:uppercase;line-height:1;}
+.brand strong{display:block;font-size:13px;font-weight:900;color:var(--text);letter-spacing:0;text-transform:uppercase;line-height:1.15;}
+.brand strong em{color:var(--gold);font-style:normal;}
+.header-right{display:flex;align-items:center;gap:8px;}
+
+.user-pill{
+  background:var(--field);border:1px solid var(--border);border-radius:3px;
+  padding:6px 11px;font-size:12px;color:var(--muted);
+  display:flex;align-items:center;gap:6px;font-family:var(--font-h);letter-spacing:.5px;
+}
+.role-badge{padding:3px 8px;border-radius:2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.role-admin{background:rgba(255,215,0,.15);color:var(--gold)}
+
+.btn-sm{
+  background:transparent;border:1px solid var(--border2);border-radius:3px;
+  padding:7px 14px;min-height:36px;color:var(--muted);
+  font-family:var(--font-h);font-size:12px;letter-spacing:1px;
+  text-transform:uppercase;cursor:pointer;transition:all var(--t-fast);
+  display:flex;align-items:center;gap:5px;
+}
+.btn-sm:hover{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,.06)}
+.btn-sm.gold{border-color:var(--gold);color:var(--gold)}
+.btn-sm.gold:hover{background:rgba(255,215,0,.12)}
+
+a.back-btn{text-decoration:none;}
+
+/* ── MAIN NAV ────────────────────────────────────────────────── */
+.nav{
+  display:flex;gap:0;padding:0 20px;background:var(--field);
+  border-bottom:1px solid var(--border);overflow-x:auto;
+  scrollbar-width:none;
+}
+.nav::-webkit-scrollbar{display:none}
+.nav-tab{
+  padding:11px 18px;min-height:44px;display:flex;align-items:center;gap:6px;
+  font-family:var(--font-h);font-size:13px;font-weight:700;color:var(--muted);
+  cursor:pointer;border-bottom:3px solid transparent;
+  transition:all var(--t-fast);letter-spacing:1.5px;text-transform:uppercase;
+  white-space:nowrap;user-select:none;
+}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+/* ── LAYOUT ──────────────────────────────────────────────────── */
+.main-wrap{display:flex;flex-direction:column;min-height:calc(100vh - 110px);}
+.view{display:none;padding:20px;}
+.view.active{display:block;}
+
+/* ── CARDS / CONTAINERS ──────────────────────────────────────── */
+.card{
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px;
+}
+.card-title{
+  font-family:var(--font-h);font-size:14px;font-weight:700;
+  color:var(--muted);letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:14px;display:flex;align-items:center;gap:8px;
+}
+.card-title span{color:var(--gold);}
+
+/* ── DASHBOARD ───────────────────────────────────────────────── */
+.dashboard-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:14px;margin-bottom:20px;
+}
+.kpi-card{
+  background:var(--s1);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px;position:relative;overflow:hidden;
+}
+.kpi-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--accent,var(--gold));
+}
+.kpi-label{font-family:var(--font-h);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.kpi-value{font-family:var(--font-h);font-size:36px;font-weight:900;color:var(--text);line-height:1;}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+.kpi-icon{position:absolute;right:14px;top:14px;font-size:22px;opacity:.2;}
+
+/* Progress bar */
+.prog-bar{background:var(--border);border-radius:10px;height:6px;overflow:hidden;margin-top:8px;}
+.prog-fill{height:100%;border-radius:10px;transition:width .5s ease;background:var(--gold);}
+.prog-fill.green{background:var(--mint)}
+.prog-fill.red{background:var(--red)}
+.prog-fill.blue{background:var(--blue)}
+
+/* Ranking comisiones */
+.rank-list{display:flex;flex-direction:column;gap:8px;}
+.rank-item{
+  display:flex;align-items:center;gap:10px;
+  background:var(--s1);border:1px solid var(--border);border-radius:4px;padding:10px 14px;
+}
+.rank-pos{font-family:var(--font-h);font-size:20px;font-weight:900;color:var(--muted);width:24px;flex-shrink:0;}
+.rank-pos.gold{color:var(--gold)}
+.rank-pos.silver{color:#C0C0C0}
+.rank-pos.bronze{color:#CD7F32}
+.rank-name{flex:1;font-family:var(--font-h);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.rank-pct{font-family:var(--font-h);font-size:16px;font-weight:900;}
+.rank-bar-wrap{width:120px;flex-shrink:0;}
+
+/* Alert tags */
+.alert-list{display:flex;flex-direction:column;gap:6px;}
+.alert-item{
+  display:flex;align-items:center;gap:10px;
+  background:var(--err-bg);border:1px solid var(--err-border);
+  border-radius:4px;padding:8px 12px;font-size:12px;
+}
+.alert-item.warn{background:var(--warn-bg);border-color:rgba(255,165,0,.3)}
+.alert-dot{width:6px;height:6px;border-radius:50%;background:var(--danger);flex-shrink:0;}
+.alert-dot.warn{background:var(--warn)}
+
+/* ── COMISIONES GRID ─────────────────────────────────────────── */
+.comisiones-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:14px;
+}
+.com-card{
+  background:var(--s1);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px;cursor:pointer;transition:all var(--t-med);
+  position:relative;overflow:hidden;
+}
+.com-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--c-color,var(--gold));
+}
+.com-card:hover{border-color:var(--border2);background:var(--s2);transform:translateY(-2px);}
+.com-icon{font-size:28px;margin-bottom:8px;}
+.com-name{font-family:var(--font-h);font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.com-meta{font-size:11px;color:var(--muted);margin-bottom:10px;}
+.com-stats{display:flex;gap:8px;flex-wrap:wrap;}
+.com-stat{
+  background:var(--field);border:1px solid var(--border);border-radius:3px;
+  padding:3px 8px;font-size:11px;font-family:var(--font-h);font-weight:700;letter-spacing:.5px;
+}
+.com-stat.pend{color:#FFD700}
+.com-stat.prog{color:#60a5fa}
+.com-stat.done{color:var(--mint)}
+
+/* ── KANBAN BOARD ────────────────────────────────────────────── */
+.board-header{
+  display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;
+}
+.board-title{font-family:var(--font-h);font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:1px;}
+.board-title em{font-style:normal;color:var(--gold);}
+.badge-count{
+  background:var(--s2);border:1px solid var(--border);border-radius:3px;
+  padding:3px 8px;font-size:11px;font-family:var(--font-h);font-weight:700;
+  color:var(--muted);letter-spacing:1px;
+}
+
+.kanban{display:flex;gap:14px;overflow-x:auto;align-items:flex-start;padding-bottom:20px;}
+.kanban::-webkit-scrollbar{height:5px}
+.kanban-col{
+  min-width:280px;max-width:320px;flex-shrink:0;
+  background:var(--s1);border:1px solid var(--border);border-radius:var(--r);
+  display:flex;flex-direction:column;
+}
+.kanban-col-header{
+  padding:12px 14px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  border-top:3px solid var(--col-color,var(--border));
+}
+.col-title{font-family:var(--font-h);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;}
+.col-badge{
+  background:var(--field);border:1px solid var(--border);border-radius:10px;
+  padding:2px 8px;font-size:11px;font-family:var(--font-h);font-weight:700;
+}
+
+.kanban-cards{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:200px;}
+
+/* Task card */
+.task-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:5px;
+  padding:12px;cursor:pointer;transition:all var(--t-fast);
+  border-left:3px solid var(--border2);
+  position:relative;
+}
+.task-card:hover{border-color:var(--border2);border-left-color:var(--gold);background:var(--s3);}
+.task-card.late{border-left-color:var(--danger)!important;background:rgba(255,23,68,.04)!important;}
+.task-card.high{border-left-color:var(--danger);}
+.task-card.med{border-left-color:var(--warn);}
+.task-card.low{border-left-color:var(--mint);}
+
+.task-title{font-size:13px;font-weight:600;margin-bottom:6px;line-height:1.3;}
+.task-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;}
+.task-tag{
+  padding:2px 6px;border-radius:2px;font-size:10px;font-family:var(--font-h);font-weight:700;letter-spacing:.5px;
+  text-transform:uppercase;
+}
+.tag-alta{background:rgba(255,23,68,.15);color:#ff6b6b}
+.tag-media{background:rgba(255,165,0,.15);color:#FFA500}
+.tag-baja{background:rgba(0,230,118,.12);color:var(--mint)}
+.tag-late{background:rgba(255,23,68,.2);color:var(--danger)}
+
+.task-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.task-due{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:3px;}
+.task-due.late{color:var(--danger)}
+.task-responsible{
+  background:var(--field);border:1px solid var(--border);border-radius:2px;
+  padding:2px 6px;font-size:10px;font-family:var(--font-h);font-weight:700;
+  color:var(--muted);letter-spacing:.3px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.task-progress{display:flex;align-items:center;gap:6px;margin-top:6px;}
+.task-prog-bar{flex:1;background:var(--border);border-radius:3px;height:3px;}
+.task-prog-fill{height:100%;border-radius:3px;background:var(--gold);}
+.task-prog-pct{font-size:10px;color:var(--muted);font-family:var(--font-h);font-weight:700;width:28px;text-align:right;}
+
+.checklist-preview{margin-top:6px;display:flex;gap:3px;flex-wrap:wrap;}
+.chk-dot{width:8px;height:8px;border-radius:50%;background:var(--border);}
+.chk-dot.done{background:var(--mint)}
+
+/* Botón agregar tarea */
+.btn-add-task{
+  margin:8px;padding:10px;border:1px dashed var(--border2);border-radius:4px;
+  background:transparent;color:var(--muted);font-family:var(--font-h);
+  font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  cursor:pointer;transition:all var(--t-fast);display:flex;align-items:center;gap:6px;
+  width:calc(100% - 16px);justify-content:center;
+}
+.btn-add-task:hover{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,.04)}
+
+/* ── MODAL ───────────────────────────────────────────────────── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:20px;overflow-y:auto;
+  opacity:0;pointer-events:none;transition:opacity var(--t-med);
+}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{
+  background:var(--s1);border:1px solid var(--border2);border-radius:var(--r);
+  width:min(640px,100%);margin:auto;
+  border-top:3px solid var(--gold);
+  transform:translateY(20px);transition:transform var(--t-med);
+}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-header{
+  padding:16px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-title{font-family:var(--font-h);font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:1px;}
+.modal-close{
+  background:transparent;border:1px solid var(--border);border-radius:3px;
+  padding:5px 10px;color:var(--muted);cursor:pointer;font-size:16px;
+  transition:all var(--t-fast);
+}
+.modal-close:hover{border-color:var(--danger);color:var(--danger)}
+.modal-body{padding:20px;}
+.modal-footer{
+  padding:14px 20px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+}
+
+/* Form elements */
+.form-row{margin-bottom:14px;}
+.form-row label{
+  display:block;font-family:var(--font-h);font-size:11px;font-weight:700;
+  color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px;
+}
+.form-input, .form-select, .form-textarea{
+  width:100%;background:var(--field);border:1.5px solid var(--border);border-radius:4px;
+  padding:10px 14px;color:var(--text);font-family:var(--font-b);font-size:13px;
+  outline:none;transition:border-color var(--t-fast);
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus{border-color:var(--gold)}
+.form-textarea{resize:vertical;min-height:80px;}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235A6280'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* Checklist in modal */
+.checklist-editor{display:flex;flex-direction:column;gap:6px;}
+.chk-item-row{display:flex;align-items:center;gap:8px;}
+.chk-item-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--gold);cursor:pointer;}
+.chk-item-row input[type=text]{
+  flex:1;background:var(--field);border:1px solid var(--border);border-radius:3px;
+  padding:7px 10px;color:var(--text);font-size:12px;outline:none;
+  transition:border-color var(--t-fast);
+}
+.chk-item-row input[type=text]:focus{border-color:var(--gold)}
+.chk-item-row .del-chk{background:transparent;border:none;color:var(--muted);cursor:pointer;padding:4px;font-size:14px;}
+.chk-item-row .del-chk:hover{color:var(--danger)}
+.btn-add-chk{
+  background:transparent;border:1px dashed var(--border);border-radius:3px;
+  padding:7px;color:var(--muted);font-family:var(--font-h);font-size:11px;
+  letter-spacing:1px;cursor:pointer;text-transform:uppercase;
+  transition:all var(--t-fast);display:flex;align-items:center;gap:5px;
+}
+.btn-add-chk:hover{border-color:var(--gold);color:var(--gold)}
+
+/* Adjuntos */
+.attach-list{display:flex;flex-direction:column;gap:6px;}
+.attach-item{
+  display:flex;align-items:center;gap:8px;
+  background:var(--field);border:1px solid var(--border);border-radius:3px;
+  padding:8px 10px;font-size:12px;
+}
+.attach-icon{font-size:16px;}
+.attach-name{flex:1;color:var(--text);}
+.attach-type{font-size:10px;color:var(--muted);}
+.attach-del{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:14px;}
+
+/* Comments */
+.comments-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.comment-item{
+  background:var(--field);border:1px solid var(--border);border-radius:4px;
+  padding:10px;
+}
+.comment-author{font-family:var(--font-h);font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.5px;margin-bottom:3px;}
+.comment-time{font-size:10px;color:var(--muted);margin-left:6px;}
+.comment-text{font-size:12px;line-height:1.5;}
+
+/* Historial */
+.history-list{display:flex;flex-direction:column;gap:5px;}
+.history-item{font-size:11px;color:var(--muted);display:flex;gap:6px;}
+.history-item span:first-child{color:var(--muted);white-space:nowrap;}
+.history-item span:last-child{color:var(--text);}
+
+/* ── BTNS ────────────────────────────────────────────────────── */
+.btn-primary{
+  background:linear-gradient(135deg,var(--gold2),var(--gold));
+  color:#000;border:none;border-radius:4px;padding:11px 20px;
+  font-family:var(--font-h);font-size:14px;font-weight:900;cursor:pointer;
+  letter-spacing:2px;text-transform:uppercase;transition:all var(--t-med);
+  display:flex;align-items:center;gap:6px;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,215,0,.3)}
+.btn-secondary{
+  background:transparent;border:1px solid var(--border2);color:var(--muted);
+  border-radius:4px;padding:11px 16px;font-family:var(--font-h);font-size:13px;
+  font-weight:700;cursor:pointer;letter-spacing:1px;text-transform:uppercase;
+  transition:all var(--t-fast);
+}
+.btn-secondary:hover{border-color:var(--text);color:var(--text)}
+.btn-danger{
+  background:transparent;border:1px solid var(--border);color:var(--muted);
+  border-radius:4px;padding:11px 16px;font-family:var(--font-h);font-size:13px;
+  font-weight:700;cursor:pointer;letter-spacing:1px;text-transform:uppercase;
+  transition:all var(--t-fast);
+}
+.btn-danger:hover{border-color:var(--danger);color:var(--danger)}
+
+/* Status change buttons */
+.status-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.status-btn{
+  padding:6px 12px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;font-family:var(--font-h);font-size:11px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all var(--t-fast);
+  color:var(--muted);
+}
+.status-btn:hover{border-color:var(--gold);color:var(--gold)}
+.status-btn.active-pend{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,.08)}
+.status-btn.active-prog{border-color:var(--blue);color:#60a5fa;background:rgba(0,102,204,.12)}
+.status-btn.active-done{border-color:var(--mint);color:var(--mint);background:rgba(0,230,118,.08)}
+
+/* toast */
+.toast{
+  position:fixed;bottom:20px;right:20px;z-index:9999;
+  background:var(--s3);border:1px solid var(--border2);border-radius:var(--r);
+  padding:12px 18px;font-size:13px;font-family:var(--font-h);font-weight:700;
+  letter-spacing:.5px;box-shadow:0 8px 30px rgba(0,0,0,.4);
+  transform:translateY(60px);opacity:0;transition:all .25s ease;
+  display:flex;align-items:center;gap:8px;max-width:340px;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.ok{border-left:3px solid var(--mint);}
+.toast.err{border-left:3px solid var(--danger);}
+.toast.warn{border-left:3px solid var(--warn);}
+
+/* sync indicator */
+.sync-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--muted);
+  display:inline-block;margin-right:4px;
+}
+.sync-dot.syncing{background:var(--warn);animation:blink .8s infinite;}
+.sync-dot.ok{background:var(--mint);}
+.sync-dot.err{background:var(--danger);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* Sections divider */
+.section-sep{
+  height:1px;background:var(--border);margin:20px 0;
+}
+.section-label{
+  font-family:var(--font-h);font-size:11px;font-weight:700;
+  color:var(--muted);letter-spacing:3px;text-transform:uppercase;
+  margin-bottom:12px;
+}
+
+/* Tags row */
+.tags-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.tag{
+  padding:3px 8px;border-radius:2px;font-size:11px;font-family:var(--font-h);font-weight:700;
+  letter-spacing:.5px;text-transform:uppercase;
+  background:var(--s2);border:1px solid var(--border);color:var(--muted);
+}
+.tag.active{background:rgba(255,215,0,.12);border-color:rgba(255,215,0,.3);color:var(--gold)}
+
+/* ── MOBILE ──────────────────────────────────────────────────── */
+@media(max-width:768px){
+  .view{padding:12px;}
+  .kanban-col{min-width:260px;}
+  .dashboard-grid{grid-template-columns:repeat(2,1fr);}
+  .form-row-2{grid-template-columns:1fr;}
+  .modal-overlay{padding:0;}
+  .modal{border-radius:0;min-height:100svh;display:flex;flex-direction:column;}
+  .modal-body{flex:1;}
+  header{padding:0 12px;}
+  .board-header{gap:8px;}
+}
+
+/* ── CONFIG VIEW ─────────────────────────────────────────────── */
+.config-section{margin-bottom:24px;}
+.config-title{font-family:var(--font-h);font-size:13px;font-weight:700;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.config-input-row{display:flex;gap:8px;align-items:flex-end;}
+.config-input-row .form-input{flex:1;}
+</style>
+</head>
+<body>
+
+<!-- ══ TOAST ═══════════════════════════════════════════════════ -->
+<div class="toast" id="toast"></div>
+
+<!-- ══ HEADER ══════════════════════════════════════════════════ -->
+<header>
+  <div class="brand-wrap">
+    <div class="brand-logo">🏆</div>
+    <div class="brand">
+      XXIV Campeonato Regional del Sur
+      <strong>Gestión de <em>Comisiones</em></strong>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="sync-status" style="display:flex;align-items:center;font-size:11px;color:var(--muted);gap:4px;font-family:var(--font-h);letter-spacing:.5px;">
+      <span class="sync-dot" id="sync-dot"></span><span id="sync-label">—</span>
+    </div>
+    <div class="user-pill">
+      <span id="user-name">Presidente</span>
+      <span class="role-badge role-admin">Admin</span>
+    </div>
+    <a href="index.html" class="back-btn">
+      <button class="btn-sm">← Volver</button>
+    </a>
+  </div>
+</header>
+
+<!-- ══ NAV ═════════════════════════════════════════════════════ -->
+<div class="nav" id="main-nav">
+  <div class="nav-tab active" data-view="dashboard" onclick="showView('dashboard',this)">📊 Dashboard</div>
+  <div class="nav-tab" data-view="comisiones" onclick="showView('comisiones',this)">🗂 Comisiones</div>
+  <div class="nav-tab" id="tab-board" data-view="board" onclick="showView('board',this)" style="display:none">📋 Tablero</div>
+  <div class="nav-tab" data-view="config" onclick="showView('config',this)">⚙️ Config</div>
+</div>
+
+<!-- ══ MAIN WRAP ════════════════════════════════════════════════ -->
+<div class="main-wrap">
+
+  <!-- ── DASHBOARD ─────────────────────────────────────────── -->
+  <div class="view active" id="view-dashboard">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:20px;" id="dash-top-grid">
+      <!-- KPIs se renderizan aquí -->
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div class="card" id="dash-ranking">
+        <div class="card-title">🏅 Ranking Comisiones</div>
+        <div class="rank-list" id="rank-list"></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px;" id="dash-alerts">
+          <div class="card-title">🚨 Alertas</div>
+          <div class="alert-list" id="alert-list"></div>
+        </div>
+        <div class="card" id="dash-recent">
+          <div class="card-title">⚡ Actividad Reciente</div>
+          <div class="history-list" id="recent-activity"></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;" id="dash-com-progress"></div>
+  </div>
+
+  <!-- ── COMISIONES ─────────────────────────────────────────── -->
+  <div class="view" id="view-comisiones">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-family:var(--font-h);font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:1px;">
+          Comisiones del Evento
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Selecciona una comisión para ver su tablero</div>
+      </div>
+      <button class="btn-primary" onclick="openNewComisionModal()">+ Nueva Comisión</button>
+    </div>
+    <div class="comisiones-grid" id="comisiones-grid"></div>
+  </div>
+
+  <!-- ── TABLERO KANBAN ─────────────────────────────────────── -->
+  <div class="view" id="view-board">
+    <div class="board-header" id="board-header">
+      <button class="btn-sm" onclick="showView('comisiones',document.querySelector('[data-view=comisiones]'))">← Todas</button>
+      <div class="board-title" id="board-title"></div>
+      <div class="badge-count" id="board-task-count"></div>
+      <div style="flex:1"></div>
+      <select class="form-select" style="width:140px;padding:7px 10px;font-size:12px;" id="board-filter-prio" onchange="renderBoard()">
+        <option value="">Todas las prioridades</option>
+        <option value="alta">Alta</option>
+        <option value="media">Media</option>
+        <option value="baja">Baja</option>
+      </select>
+    </div>
+    <div class="kanban" id="kanban-board"></div>
+  </div>
+
+  <!-- ── CONFIG ─────────────────────────────────────────────── -->
+  <div class="view" id="view-config">
+    <div style="max-width:540px;">
+      <div style="font-family:var(--font-h);font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;">
+        Configuración
+      </div>
+      <div class="config-section">
+        <div class="config-title">Google Sheets — URL del Script (Apps Script)</div>
+        <div class="config-input-row">
+          <input class="form-input" type="text" id="cfg-script-url" placeholder="https://script.google.com/macros/s/...">
+          <button class="btn-primary" onclick="saveConfig()">Guardar</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">Este script maneja lectura/escritura en Google Sheets. Déjalo vacío para usar solo almacenamiento local.</div>
+      </div>
+      <div class="config-section">
+        <div class="config-title">Usuario Actual</div>
+        <div class="config-input-row">
+          <input class="form-input" type="text" id="cfg-username" placeholder="Tu nombre">
+          <button class="btn-sm gold" onclick="saveConfig()">OK</button>
+        </div>
+      </div>
+      <div class="config-section">
+        <div class="config-title">Fecha del Evento</div>
+        <div class="config-input-row">
+          <input class="form-input" type="date" id="cfg-event-date">
+          <button class="btn-sm gold" onclick="saveConfig()">OK</button>
+        </div>
+      </div>
+      <div class="section-sep"></div>
+      <div class="config-section">
+        <div class="config-title">Acciones de datos</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-sm" onclick="exportData()">📥 Exportar JSON</button>
+          <button class="btn-sm" onclick="importDataPrompt()">📤 Importar JSON</button>
+          <button class="btn-danger" onclick="resetConfirm()">🗑 Resetear Todo</button>
+        </div>
+      </div>
+      <div class="section-sep"></div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.7;">
+        <strong style="color:var(--text);">Integración con el sistema principal:</strong><br>
+        • Este módulo es completamente independiente y no modifica la web principal<br>
+        • Los datos se guardan localmente en el navegador (localStorage)<br>
+        • Con el Apps Script configurado, se sincroniza con Google Sheets<br>
+        • Hojas nuevas creadas: <code style="color:var(--gold);">Comisiones</code>, <code style="color:var(--gold);">Tareas</code>, <code style="color:var(--gold);">Subtareas</code>, <code style="color:var(--gold);">Comentarios</code><br>
+        • NO modifica las hojas existentes de tu sistema
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL NUEVA TAREA / EDITAR ══════════════════════════════ -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="task-modal-title">Nueva Tarea</div>
+      <button class="modal-close" onclick="closeTaskModal()">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:70vh;overflow-y:auto;">
+
+      <div class="form-row">
+        <label>Título de la tarea *</label>
+        <input class="form-input" type="text" id="tf-title" placeholder="Ej: Compra de pelotas por disciplina">
+      </div>
+      <div class="form-row">
+        <label>Descripción / Notas</label>
+        <textarea class="form-textarea" id="tf-desc" placeholder="Detalle, instrucciones, observaciones..."></textarea>
+      </div>
+      <div class="form-row-2">
+        <div class="form-row" style="margin-bottom:0">
+          <label>Responsable</label>
+          <input class="form-input" type="text" id="tf-resp" placeholder="Nombre o cargo">
+        </div>
+        <div class="form-row" style="margin-bottom:0">
+          <label>Fecha límite</label>
+          <input class="form-input" type="date" id="tf-due">
+        </div>
+      </div>
+      <div class="form-row-2" style="margin-top:14px;">
+        <div class="form-row" style="margin-bottom:0">
+          <label>Prioridad</label>
+          <select class="form-select" id="tf-prio">
+            <option value="alta">🔴 Alta</option>
+            <option value="media" selected>🟡 Media</option>
+            <option value="baja">🟢 Baja</option>
+          </select>
+        </div>
+        <div class="form-row" style="margin-bottom:0">
+          <label>Estado</label>
+          <select class="form-select" id="tf-status">
+            <option value="pendiente">⏳ Pendiente</option>
+            <option value="en_proceso">🔄 En Proceso</option>
+            <option value="completado">✅ Completado</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" style="margin-top:14px;">
+        <label>Presupuesto estimado (S/)</label>
+        <input class="form-input" type="number" id="tf-budget" placeholder="0.00">
+      </div>
+
+      <div class="section-sep"></div>
+      <div class="section-label">✅ Checklist / Subtareas</div>
+      <div class="checklist-editor" id="chk-editor"></div>
+      <button class="btn-add-chk" onclick="addCheckItem()" style="margin-top:6px;">+ Agregar subtarea</button>
+
+      <div class="section-sep"></div>
+      <div class="section-label">📎 Adjuntos (links de Drive)</div>
+      <div class="attach-list" id="attach-list"></div>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <input class="form-input" type="text" id="attach-url" placeholder="https://drive.google.com/...">
+        <button class="btn-sm gold" onclick="addAttach()">+ Link</button>
+      </div>
+
+      <div class="section-sep"></div>
+      <div class="section-label">💬 Comentarios</div>
+      <div class="comments-list" id="comments-list"></div>
+      <div style="display:flex;gap:6px;">
+        <input class="form-input" type="text" id="comment-input" placeholder="Escribe un comentario...">
+        <button class="btn-sm gold" onclick="addComment()">Enviar</button>
+      </div>
+
+      <div class="section-sep"></div>
+      <div class="section-label">📜 Historial de cambios</div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-danger" id="delete-task-btn" onclick="deleteTask()" style="margin-right:auto;display:none;">Eliminar</button>
+      <button class="btn-secondary" onclick="closeTaskModal()">Cancelar</button>
+      <button class="btn-primary" onclick="saveTask()">💾 Guardar Tarea</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL NUEVA COMISIÓN ════════════════════════════════════ -->
+<div class="modal-overlay" id="com-modal">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+      <div class="modal-title" id="com-modal-title">Nueva Comisión</div>
+      <button class="modal-close" onclick="closeComModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Nombre de la Comisión *</label>
+        <input class="form-input" type="text" id="com-name" placeholder="Ej: Logística">
+      </div>
+      <div class="form-row">
+        <label>Emoji / Icono</label>
+        <input class="form-input" type="text" id="com-icon" placeholder="🎯" maxlength="4">
+      </div>
+      <div class="form-row">
+        <label>Responsable</label>
+        <input class="form-input" type="text" id="com-resp" placeholder="Nombre del responsable">
+      </div>
+      <div class="form-row">
+        <label>Color de acento</label>
+        <input class="form-input" type="color" id="com-color" value="#FFD700">
+      </div>
+      <div class="form-row">
+        <label>Presupuesto asignado (S/)</label>
+        <input class="form-input" type="number" id="com-budget" placeholder="0.00">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeComModal()">Cancelar</button>
+      <button class="btn-primary" onclick="saveComision()">Crear Comisión</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   CAMPEONATO REGIONAL DEL SUR — MÓDULO GESTIÓN DE COMISIONES
+   Arquitectura: LocalStorage + Google Apps Script (opcional)
+   Compatible con sistema existente · No modifica nada previo
+   ════════════════════════════════════════════════════════════ */
+
+// ── CONFIG ───────────────────────────────────────────────────
+const STORAGE_KEY = 'crs_comisiones_v1';
+let CFG = {
+  scriptUrl: '',
+  username: 'Presidente',
+  eventDate: ''
+};
+
+// ── STATE ────────────────────────────────────────────────────
+let state = {
+  comisiones: [],
+  tareas: [],
+  activeCom: null, // id de comisión activa en tablero
+};
+
+// ── ID GENERATOR ─────────────────────────────────────────────
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+// ── PERSIST ──────────────────────────────────────────────────
+function save(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({state, CFG}));
+    syncToSheets();
+  }catch(e){ toast('Error guardando','err'); }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(d.state) state = d.state;
+      if(d.CFG) CFG = {...CFG,...d.CFG};
+    }
+  }catch(e){ console.warn('Load error',e); }
+  // Cargar config en UI
+  document.getElementById('cfg-script-url').value = CFG.scriptUrl||'';
+  document.getElementById('cfg-username').value = CFG.username||'';
+  document.getElementById('cfg-event-date').value = CFG.eventDate||'';
+  document.getElementById('user-name').textContent = CFG.username||'Usuario';
+}
+
+// ── GOOGLE SHEETS SYNC (OPTIONAL) ────────────────────────────
+let syncTimer = null;
+function syncToSheets(){
+  if(!CFG.scriptUrl) return setSyncStatus('local');
+  clearTimeout(syncTimer);
+  setSyncStatus('syncing');
+  syncTimer = setTimeout(async ()=>{
+    try{
+      const resp = await fetch(CFG.scriptUrl, {
+        method:'POST',
+        body: JSON.stringify({action:'saveComisiones', data: state}),
+      });
+      if(resp.ok) setSyncStatus('ok');
+      else setSyncStatus('err');
+    }catch(e){ setSyncStatus('err'); }
+  }, 2000);
+}
+function setSyncStatus(s){
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  dot.className = 'sync-dot ' + s;
+  if(s==='syncing'){lbl.textContent='Sincronizando...';}
+  else if(s==='ok'){lbl.textContent='Sincronizado ✓';}
+  else if(s==='err'){lbl.textContent='Sin conexión Sheets';}
+  else{lbl.textContent='Solo local';}
+}
+
+// ── DATA SEEDERS ─────────────────────────────────────────────
+// Tareas reales basadas en presupuesto del evento
+const TASK_SEED = {
+  organizacion:[
+    {title:'Reunión de coordinación general',desc:'Convocar a todos los presidentes de comisión. Definir cronograma y responsabilidades.',prio:'alta',checklist:['Convocar por WhatsApp','Preparar agenda','Levantar acta','Distribuir tareas']},
+    {title:'Aprobación final del presupuesto',desc:'Presentar presupuesto completo a presidencia para validación y firma.',prio:'alta',checklist:['Consolidar hojas de presupuesto','Presentar en reunión','Obtener VB presidencia','Archivar documento firmado']},
+    {title:'Diseño del programa oficial del evento',desc:'Cronograma de actividades minuto a minuto del día del campeonato.',prio:'alta',checklist:['Levantar lista de actividades','Asignar horarios','Coordinar con disciplinas','Imprimir programas']},
+    {title:'Registro e inscripciones',desc:'Gestionar el sistema de inscripciones y control de acceso (QR).',prio:'media',checklist:['Verificar base de datos','Revisar QRs generados','Listado de delegaciones','Cierre de inscripciones']},
+  ],
+  deportes:[
+    {title:'Compra de pelotas por disciplina',desc:'Adquirir pelotas de fútbol, voleibol, básquetbol y ping pong según inventario.',prio:'alta',checklist:['Verificar inventario actual','Cotizar en 3 tiendas','Aprobar compra','Recibir y verificar','Distribuir por deporte']},
+    {title:'Verificación y reparación de redes',desc:'Revisar el estado de todas las redes de los campos de juego.',prio:'alta',checklist:['Inspección visual cancha fútbol','Inspección voleibol','Inspección básquetbol','Reparar o reemplazar dañadas']},
+    {title:'Coordinación de árbitros',desc:'Contratar y confirmar árbitros para todas las disciplinas.',prio:'alta',checklist:['Lista de árbitros disponibles','Contactar y confirmar','Definir honorarios','Firma de compromiso','Brief previo al evento']},
+    {title:'Cronograma de partidos',desc:'Elaborar fixture completo con horarios y campos asignados.',prio:'alta',checklist:['Recibir inscripciones confirmadas','Sorteo/asignación de grupos','Elaborar fixture','Publicar cronograma','Imprimir para árbitros']},
+    {title:'Estación de hidratación deportiva',desc:'Agua y bebidas isotónicas para atletas en cancha.',prio:'media',checklist:['Calcular cantidad','Adquirir agua y Gatorade','Instalar en zonas de descanso','Asignar responsable de recarga']},
+    {title:'Botiquín y primeros auxilios',desc:'Equipo de primeros auxilios y coordinación con enfermería si aplica.',prio:'alta',checklist:['Adquirir botiquín completo','Verificar contenido','Asignar paramédico o responsable','Ubicar en zona accesible']},
+  ],
+  infraestructura:[
+    {title:'Nivelación y preparación de canchas',desc:'Verificar y nivelar todas las superficies de juego antes del evento.',prio:'alta',checklist:['Inspección de canchas','Coordinar con mantenimiento','Nivelar tierra/superficie','Verificación final']},
+    {title:'Pintado de líneas de cancha',desc:'Pintar o refrescar líneas reglamentarias de todas las canchas.',prio:'alta',checklist:['Adquirir pintura','Verificar medidas reglamentarias','Pintado cancha fútbol','Pintado voleibol','Pintado básquetbol']},
+    {title:'Montaje de carpas y estructuras',desc:'Instalación de carpas para sombra, palco de honor y zona de descanso.',prio:'alta',checklist:['Cotizar alquiler de carpas','Contratar servicio de montaje','Definir ubicaciones','Instalar','Verificar seguridad']},
+    {title:'Instalación de sillas y tribunas',desc:'Disposición de asientos para espectadores y autoridades.',prio:'media',checklist:['Inventariar sillas disponibles','Alquilar adicionales si es necesario','Distribuir y armar','Zona VIP / autoridades']},
+    {title:'Señalética y orientación del evento',desc:'Carteles direccionales para guiar a participantes y espectadores.',prio:'media',checklist:['Diseñar señales','Imprimir en gran formato','Instalar en puntos clave','Verificar visibilidad']},
+    {title:'Limpieza previa, durante y post evento',desc:'Coordinar limpieza permanente durante el evento.',prio:'media',checklist:['Contratar personal de limpieza','Adquirir insumos','Cronograma de limpieza','Contenedores de basura','Limpieza final post-evento']},
+    {title:'Energía eléctrica y generador',desc:'Garantizar suministro eléctrico para sonido, luces y stands.',prio:'alta',checklist:['Verificar conexión de red','Contratar generador de respaldo','Instalar extensiones/tableros','Prueba de carga']},
+  ],
+  danza:[
+    {title:'Contratación de elencos de danza',desc:'Seleccionar y contratar grupos de danza folklórica y moderna.',prio:'alta',checklist:['Listar elencos disponibles','Audición o revisión de material','Negociar cachets','Firmar contratos','Confirmar vestuario']},
+    {title:'Ensayos y coordinación artística',desc:'Coordinar ensayos previos al evento con todos los grupos.',prio:'media',checklist:['Definir espacio de ensayo','Cronograma de ensayos','Asistencia de elencos','Verificar coreografías']},
+    {title:'Vestuario y utilería',desc:'Gestionar trajes, accesorios y utilería necesarios.',prio:'media',checklist:['Inventariar vestuarios existentes','Alquilar/comprar faltantes','Asignar por grupo','Verificar el día del evento']},
+    {title:'Orden de presentaciones',desc:'Definir secuencia de danzas en el programa del evento.',prio:'media',checklist:['Coordinar con Organización','Definir tiempos por número','Aprobar programa']},
+  ],
+  alimentacion:[
+    {title:'Menú y cotización de catering',desc:'Definir menú completo y contratar servicio de alimentación.',prio:'alta',checklist:['Definir número de comensales','Diseñar menú','Cotizar con 3 proveedores','Seleccionar proveedor','Firmar contrato','Confirmar menú final']},
+    {title:'Gestión de tickets y sistema de control',desc:'Sistema de tickets o QR para control de raciones de almuerzo.',prio:'alta',checklist:['Definir sistema (ticket físico o QR)','Imprimir o configurar','Distribuir a delegaciones','Capacitar distribuidores']},
+    {title:'Instalación de área de comedor',desc:'Montar zona de alimentación con mesas, sillas y toldos.',prio:'alta',checklist:['Definir capacidad','Adquirir mesas y sillas adicionales','Montar toldos','Verificar higiene']},
+    {title:'Bebidas y hidratación general',desc:'Agua, refrescos y bebidas para todo el evento.',prio:'media',checklist:['Calcular por número de personas','Cotizar','Adquirir','Almacenar en frío','Distribuir']},
+    {title:'Cocina y equipamiento',desc:'Verificar cocinas, hornillas y equipos de cocción.',prio:'media',checklist:['Inspección de cocinas','Alquilar equipos faltantes','Gas y combustible','Prueba de funcionamiento']},
+  ],
+  souvenirs:[
+    {title:'Diseño de souvenirs del evento',desc:'Definir y diseñar los artículos conmemorativos.',prio:'alta',checklist:['Definir tipo de souvenir','Diseñar gráficamente','Aprobar diseño','Cotizar producción']},
+    {title:'Producción y recepción de souvenirs',desc:'Encargar producción y recibir los artículos a tiempo.',prio:'alta',checklist:['Ordenar producción con anticipación','Seguimiento de pedido','Recibir y verificar calidad','Almacenar','Distribuir el día del evento']},
+    {title:'Medallas y trofeos',desc:'Premios para ganadores de cada disciplina deportiva.',prio:'alta',checklist:['Definir cantidad por disciplina','Diseñar/cotizar','Ordenar con tiempo','Verificar personalización','Preparar para ceremonia']},
+  ],
+  decoracion:[
+    {title:'Banner principal del evento',desc:'Banner de bienvenida con nombre del evento y logo.',prio:'alta',checklist:['Diseño gráfico','Aprobación','Impresión en lona','Instalación']},
+    {title:'Banderines y guirnaldas',desc:'Decoración con banderines de los colores del evento.',prio:'media',checklist:['Diseño','Producción','Instalación en zona principal']},
+    {title:'Zona instagrameable / foto spot',desc:'Montaje de espacio temático para fotos de recuerdo.',prio:'media',checklist:['Diseño del espacio','Adquirir materiales','Montar estructura','Decorar con logos y elementos temáticos']},
+    {title:'Decoración de palco de honor',desc:'Decorar la zona de autoridades y presidium.',prio:'alta',checklist:['Flores y arreglos','Manteles y sillas especiales','Bandera y escudos','Mesa directiva']},
+    {title:'Arcos y cenefas',desc:'Arcos de globos y cenefas para entrada principal.',prio:'media',checklist:['Diseño y colores','Cotizar globos','Armar el día del evento']},
+  ],
+  fiesta:[
+    {title:'Contratación de DJ',desc:'Cotizar, contratar y coordinar DJ para la fiesta de clausura.',prio:'alta',checklist:['Buscar DJs disponibles','Escuchar demos','Negociar caché y equipos','Firmar contrato','Brief musical','Confirmar horario']},
+    {title:'Sistema de sonido y luces',desc:'Alquiler e instalación de equipo de sonido y luces para la fiesta.',prio:'alta',checklist:['Cotizar con 3 proveedores','Contratar','Coordinar instalación previa','Prueba de sonido','Verificar el día']},
+    {title:'Bailarinas y show de la hora loca',desc:'Contratar animadores y bailarinas para la hora loca.',prio:'media',checklist:['Contactar agencia o artistas','Definir número de artistas','Negociar caché','Confirmar vestuario y show']},
+    {title:'Programa de la fiesta / ceremonia',desc:'Guion detallado de la ceremonia de clausura y fiesta.',prio:'alta',checklist:['Coordinar con presidencia','Premiación por disciplinas','Discurso de clausura','Apertura de pista','Hora loca']},
+    {title:'Ambientación y decoración de salón',desc:'Decorar el salón de la fiesta con la temática del evento.',prio:'media',checklist:['Centros de mesa','Iluminación ambiental','Banner de clausura','Mesa de premiación']},
+    {title:'Bar y bebidas para la fiesta',desc:'Organizar servicio de bar y bebidas para la noche.',prio:'alta',checklist:['Definir menú de bebidas','Calcular cantidades','Contratar bartenders o servicio','Adquirir insumos']},
+  ],
+  seguridad:[
+    {title:'Contratación de personal de seguridad',desc:'Contratar agentes de seguridad para el evento.',prio:'alta',checklist:['Definir número de agentes','Contactar empresas','Cotizar','Contratar','Brief de operaciones']},
+    {title:'Plan de contingencia y emergencias',desc:'Protocolo ante emergencias médicas, incendios o disturbios.',prio:'alta',checklist:['Redactar protocolo','Socializar con comisiones','Identificar rutas de evacuación','Señalizar']},
+    {title:'Control de acceso con QR',desc:'Gestión de ingresos usando el sistema QR del evento.',prio:'alta',checklist:['Coordinar con sistema existente','Capacitar personal de puerta','Definir puestos de control','Prueba del sistema']},
+    {title:'Comunicación con autoridades locales',desc:'Notificar a policía y municipalidad sobre el evento.',prio:'media',checklist:['Carta a Municipalidad','Coordinación con PNP','Permisos de funcionamiento','Confirmación de apoyo']},
+  ],
+  comunicaciones:[
+    {title:'Diseño de piezas gráficas para redes',desc:'Crear flyers, stories y banners digitales del evento.',prio:'alta',checklist:['Brief de diseño','Diseñar piezas','Aprobar','Publicar por disciplina']},
+    {title:'Gestión de WhatsApp oficial',desc:'Administrar grupos y comunicaciones de WhatsApp del evento.',prio:'media',checklist:['Crear grupos por delegación','Publicar actualizaciones','Enviar recordatorios','Transmitir resultados']},
+    {title:'Cobertura fotográfica y video',desc:'Contratar fotógrafo y/o videógrafo para el evento.',prio:'alta',checklist:['Cotizar fotógrafos','Contratar','Brief de cobertura','Confirmar equipos','Entrega de material post-evento']},
+    {title:'Transmisión en vivo (opcional)',desc:'Coordinar streaming del evento para participantes remotos.',prio:'baja',checklist:['Definir plataforma','Verificar internet en sede','Equipos de transmisión','Responsable de live']},
+  ],
+};
+
+function seedDefaultComisiones(){
+  if(state.comisiones.length > 0) return; // No sobre-escribir
+  const defs = [
+    {name:'Organización',icon:'🏛',color:'#FFD700',resp:'Presidencia',budget:0,key:'organizacion'},
+    {name:'Infraestructura',icon:'🔧',color:'#0066CC',resp:'',budget:0,key:'infraestructura'},
+    {name:'Deportes',icon:'⚽',color:'#00E676',resp:'',budget:0,key:'deportes'},
+    {name:'Danza',icon:'💃',color:'#FF69B4',resp:'',budget:0,key:'danza'},
+    {name:'Juegos de Salón',icon:'🎲',color:'#A78BFA',resp:'',budget:0,key:'juegosSalon'},
+    {name:'Alimentación',icon:'🍽',color:'#FFA500',resp:'',budget:0,key:'alimentacion'},
+    {name:'Souvenirs',icon:'🎁',color:'#FF6B6B',resp:'',budget:0,key:'souvenirs'},
+    {name:'Decoración',icon:'🎨',color:'#EC4899',resp:'',budget:0,key:'decoracion'},
+    {name:'Fiesta',icon:'🎉',color:'#F59E0B',resp:'',budget:0,key:'fiesta'},
+    {name:'Seguridad',icon:'🛡',color:'#EF4444',resp:'',budget:0,key:'seguridad'},
+    {name:'Comunicaciones',icon:'📢',color:'#3B82F6',resp:'',budget:0,key:'comunicaciones'},
+  ];
+  defs.forEach(d=>{
+    const cid = uid();
+    state.comisiones.push({id:cid, name:d.name, icon:d.icon, color:d.color, resp:d.resp, budget:d.budget, createdAt:new Date().toISOString()});
+    // Seed tareas
+    const tasks = TASK_SEED[d.key]||[];
+    tasks.forEach(t=>{
+      const tid = uid();
+      const checklist = (t.checklist||[]).map(c=>({id:uid(),text:c,done:false}));
+      state.tareas.push({
+        id:tid, comId:cid, title:t.title, desc:t.desc||'', resp:'',
+        due:'', prio:t.prio||'media', status:'pendiente',
+        checklist, attachments:[], comments:[], history:[],
+        budget:0, createdAt:new Date().toISOString(),
+        updatedAt:new Date().toISOString(),
+      });
+    });
+  });
+  // Juegos de salón tareas manuales
+  const jsCom = state.comisiones.find(c=>c.name==='Juegos de Salón');
+  if(jsCom){
+    ['Coordinación de árbitros de ajedrez','Preparación de mesas de ping pong','Organización de torneo de damas','Lista de participantes por juego'].forEach(t=>{
+      state.tareas.push({id:uid(),comId:jsCom.id,title:t,desc:'',resp:'',due:'',prio:'media',status:'pendiente',checklist:[],attachments:[],comments:[],history:[],budget:0,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+    });
+  }
+}
+
+// ── VIEWS ────────────────────────────────────────────────────
+function showView(viewId, tab){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+viewId).classList.add('active');
+  if(tab) tab.classList.add('active');
+  if(viewId==='dashboard') renderDashboard();
+  if(viewId==='comisiones') renderComisiones();
+  if(viewId==='board') renderBoard();
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────
+function calcStats(){
+  const total = state.tareas.length;
+  const pend = state.tareas.filter(t=>t.status==='pendiente').length;
+  const prog = state.tareas.filter(t=>t.status==='en_proceso').length;
+  const done = state.tareas.filter(t=>t.status==='completado').length;
+  const today = new Date().toISOString().split('T')[0];
+  const late = state.tareas.filter(t=>t.due && t.due < today && t.status!=='completado').length;
+  const pctTotal = total ? Math.round(done/total*100) : 0;
+  return {total,pend,prog,done,late,pctTotal};
+}
+
+function getComStats(cid){
+  const t = state.tareas.filter(x=>x.comId===cid);
+  const done = t.filter(x=>x.status==='completado').length;
+  const prog = t.filter(x=>x.status==='en_proceso').length;
+  const pend = t.filter(x=>x.status==='pendiente').length;
+  const today = new Date().toISOString().split('T')[0];
+  const late = t.filter(x=>x.due && x.due<today && x.status!=='completado').length;
+  const pct = t.length ? Math.round(done/t.length*100) : 0;
+  return {total:t.length, done, prog, pend, late, pct};
+}
+
+function renderDashboard(){
+  const s = calcStats();
+  const topGrid = document.getElementById('dash-top-grid');
+  const pctColor = s.pctTotal>=75?'green':s.pctTotal>=40?'':'red';
+  topGrid.innerHTML = `
+    <div class="kpi-card" style="--accent:var(--gold)">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-label">Avance Total</div>
+      <div class="kpi-value">${s.pctTotal}%</div>
+      <div class="prog-bar" style="margin-top:10px;height:8px;"><div class="prog-fill ${pctColor}" style="width:${s.pctTotal}%"></div></div>
+      <div class="kpi-sub">${s.done} de ${s.total} tareas completadas</div>
+    </div>
+    <div class="kpi-card" style="--accent:#0066CC">
+      <div class="kpi-icon">🔄</div>
+      <div class="kpi-label">En Proceso</div>
+      <div class="kpi-value">${s.prog}</div>
+      <div class="kpi-sub">${s.pend} pendientes · ${s.done} completadas</div>
+    </div>
+    <div class="kpi-card" style="--accent:${s.late>0?'var(--danger)':'var(--mint)'}">
+      <div class="kpi-icon">⏰</div>
+      <div class="kpi-label">Tareas Atrasadas</div>
+      <div class="kpi-value" style="color:${s.late>0?'var(--danger)':'var(--mint)'}">${s.late}</div>
+      <div class="kpi-sub">${s.late===0?'¡Al día! Sin atrasos':'Requieren atención urgente'}</div>
+    </div>
+  `;
+
+  // Ranking
+  const ranked = state.comisiones.map(c=>({...c,...getComStats(c.id)}))
+    .sort((a,b)=>b.pct-a.pct);
+  const posSymbols = ['gold','silver','bronze'];
+  document.getElementById('rank-list').innerHTML = ranked.slice(0,6).map((c,i)=>`
+    <div class="rank-item">
+      <div class="rank-pos ${posSymbols[i]||''}">${i+1}</div>
+      <div class="rank-name">${c.icon} ${c.name}</div>
+      <div class="rank-bar-wrap">
+        <div class="prog-bar"><div class="prog-fill" style="width:${c.pct}%;background:${c.color}"></div></div>
+      </div>
+      <div class="rank-pct" style="color:${c.color}">${c.pct}%</div>
+    </div>
+  `).join('');
+
+  // Alertas
+  const today = new Date().toISOString().split('T')[0];
+  const lateTasks = state.tareas.filter(t=>t.due&&t.due<today&&t.status!=='completado');
+  const soonTasks = state.tareas.filter(t=>{
+    if(!t.due||t.status==='completado') return false;
+    const diff = (new Date(t.due)-new Date())/(1000*60*60*24);
+    return diff>=0 && diff<=3;
+  });
+  const alertEl = document.getElementById('alert-list');
+  let alertHtml = '';
+  if(lateTasks.length===0 && soonTasks.length===0){
+    alertHtml = '<div style="font-size:12px;color:var(--mint);">✅ Sin alertas. ¡Todo al día!</div>';
+  }
+  lateTasks.slice(0,4).forEach(t=>{
+    const com = state.comisiones.find(c=>c.id===t.comId);
+    alertHtml += `<div class="alert-item"><div class="alert-dot"></div><div><strong>${t.title}</strong><br><span style="color:var(--muted);font-size:10px;">${com?.name||''} · Venció ${t.due}</span></div></div>`;
+  });
+  soonTasks.slice(0,3).forEach(t=>{
+    const com = state.comisiones.find(c=>c.id===t.comId);
+    alertHtml += `<div class="alert-item warn"><div class="alert-dot warn"></div><div><strong>${t.title}</strong><br><span style="color:var(--muted);font-size:10px;">${com?.name||''} · Vence ${t.due}</span></div></div>`;
+  });
+  alertEl.innerHTML = alertHtml;
+
+  // Actividad reciente
+  const recent = [...state.tareas].sort((a,b)=>b.updatedAt?.localeCompare(a.updatedAt||'')).slice(0,5);
+  document.getElementById('recent-activity').innerHTML = recent.map(t=>{
+    const com = state.comisiones.find(c=>c.id===t.comId);
+    const statusLabel = t.status==='completado'?'✅':t.status==='en_proceso'?'🔄':'⏳';
+    return `<div class="history-item"><span>${statusLabel}</span><span><strong>${t.title}</strong> — ${com?.name||''}</span></div>`;
+  }).join('');
+
+  // Progress por comisión
+  const progressEl = document.getElementById('dash-com-progress');
+  progressEl.innerHTML = state.comisiones.map(c=>{
+    const cs = getComStats(c.id);
+    return `
+    <div class="card" style="cursor:pointer;" onclick="openBoard('${c.id}')">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <span style="font-size:22px">${c.icon}</span>
+        <div>
+          <div style="font-family:var(--font-h);font-size:13px;font-weight:700;text-transform:uppercase;">${c.name}</div>
+          <div style="font-size:10px;color:var(--muted);">${cs.total} tareas · ${cs.late} atrasadas</div>
+        </div>
+        <div style="margin-left:auto;font-family:var(--font-h);font-size:20px;font-weight:900;color:${c.color}">${cs.pct}%</div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${cs.pct}%;background:${c.color}"></div></div>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <span class="com-stat pend">⏳ ${cs.pend}</span>
+        <span class="com-stat prog">🔄 ${cs.prog}</span>
+        <span class="com-stat done">✅ ${cs.done}</span>
+        ${cs.late>0?`<span class="com-stat" style="color:var(--danger)">🚨 ${cs.late}</span>`:''}
+      </div>
+    </div>
+    `;
+  }).join('');
+}
+
+// ── COMISIONES ───────────────────────────────────────────────
+function renderComisiones(){
+  const grid = document.getElementById('comisiones-grid');
+  grid.innerHTML = state.comisiones.map(c=>{
+    const cs = getComStats(c.id);
+    return `
+    <div class="com-card" style="--c-color:${c.color}" onclick="openBoard('${c.id}')">
+      <div class="com-icon">${c.icon}</div>
+      <div class="com-name">${c.name}</div>
+      <div class="com-meta">${c.resp||'Sin responsable'} · ${cs.total} tareas</div>
+      <div class="prog-bar" style="margin-bottom:8px;"><div class="prog-fill" style="width:${cs.pct}%;background:${c.color}"></div></div>
+      <div style="font-family:var(--font-h);font-size:11px;color:${c.color};font-weight:700;margin-bottom:8px;">${cs.pct}% completado</div>
+      <div class="com-stats">
+        <span class="com-stat pend">⏳ ${cs.pend}</span>
+        <span class="com-stat prog">🔄 ${cs.prog}</span>
+        <span class="com-stat done">✅ ${cs.done}</span>
+        ${cs.late>0?`<span class="com-stat" style="color:var(--danger)">⚠️ ${cs.late} atraso${cs.late>1?'s':''}</span>`:''}
+      </div>
+    </div>`;
+  }).join('') + `
+    <div class="com-card" style="--c-color:var(--muted);border-style:dashed;align-items:center;justify-content:center;display:flex;flex-direction:column;gap:6px;" onclick="openNewComisionModal()">
+      <div style="font-size:28px;opacity:.5">➕</div>
+      <div style="font-family:var(--font-h);font-size:13px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;">Nueva Comisión</div>
+    </div>`;
+}
+
+// ── BOARD ────────────────────────────────────────────────────
+function openBoard(cid){
+  state.activeCom = cid;
+  const com = state.comisiones.find(c=>c.id===cid);
+  if(!com) return;
+  document.getElementById('board-title').innerHTML = `${com.icon} <em>${com.name}</em>`;
+  const tab = document.getElementById('tab-board');
+  tab.style.display = '';
+  tab.textContent = `📋 ${com.name}`;
+  showView('board', tab);
+  renderBoard();
+}
+
+function renderBoard(){
+  const cid = state.activeCom;
+  const prio = document.getElementById('board-filter-prio')?.value||'';
+  let tasks = state.tareas.filter(t=>t.comId===cid);
+  if(prio) tasks = tasks.filter(t=>t.prio===prio);
+  const today = new Date().toISOString().split('T')[0];
+
+  document.getElementById('board-task-count').textContent = `${tasks.length} tarea${tasks.length!==1?'s':''}`;
+
+  const cols = [
+    {status:'pendiente',  label:'⏳ Pendiente',  color:'var(--gold)'},
+    {status:'en_proceso', label:'🔄 En Proceso',  color:'#3B82F6'},
+    {status:'completado', label:'✅ Completado',  color:'var(--mint)'},
+  ];
+
+  document.getElementById('kanban-board').innerHTML = cols.map(col=>{
+    const colTasks = tasks.filter(t=>t.status===col.status);
+    const cards = colTasks.map(t=>{
+      const isLate = t.due && t.due<today && t.status!=='completado';
+      const chkTotal = t.checklist?.length||0;
+      const chkDone = t.checklist?.filter(c=>c.done).length||0;
+      const pct = chkTotal ? Math.round(chkDone/chkTotal*100) : (t.status==='completado'?100:0);
+      const dotsHtml = chkTotal ? `<div class="checklist-preview">${t.checklist.map(c=>`<div class="chk-dot ${c.done?'done':''}"></div>`).join('')}</div>`:'';
+      return `
+      <div class="task-card ${t.prio} ${isLate?'late':''}" onclick="openTask('${t.id}')">
+        <div class="task-title">${e(t.title)}</div>
+        <div class="task-tags">
+          <span class="task-tag tag-${t.prio}">${t.prio}</span>
+          ${isLate?'<span class="task-tag tag-late">ATRASADA</span>':''}
+        </div>
+        <div class="task-meta">
+          <div class="task-due ${isLate?'late':\`\`}">${t.due?'📅 '+t.due:'Sin fecha'}</div>
+          <div class="task-responsible">${e(t.resp||'—')}</div>
+        </div>
+        ${chkTotal>0?`
+        <div class="task-progress">
+          <div class="task-prog-bar"><div class="task-prog-fill" style="width:${pct}%"></div></div>
+          <div class="task-prog-pct">${pct}%</div>
+        </div>`:''}
+        ${dotsHtml}
+      </div>`;
+    }).join('');
+
+    return `
+    <div class="kanban-col">
+      <div class="kanban-col-header" style="--col-color:${col.color}">
+        <div class="col-title" style="color:${col.color}">${col.label}</div>
+        <div class="col-badge">${colTasks.length}</div>
+      </div>
+      <div class="kanban-cards">${cards}</div>
+      <button class="btn-add-task" onclick="openNewTask('${cid}','${col.status}')">+ Agregar tarea</button>
+    </div>`;
+  }).join('');
+}
+
+// ── TASK MODAL ───────────────────────────────────────────────
+let editTaskId = null;
+let modalAttachments = [];
+let modalComments = [];
+let modalChecklist = [];
+let modalHistory = [];
+
+function openNewTask(cid, status){
+  editTaskId = null;
+  state.activeCom = cid;
+  modalAttachments = [];
+  modalComments = [];
+  modalChecklist = [];
+  modalHistory = [];
+  document.getElementById('task-modal-title').textContent = 'Nueva Tarea';
+  document.getElementById('delete-task-btn').style.display = 'none';
+  // Reset form
+  ['tf-title','tf-desc','tf-resp','tf-due','tf-budget'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  document.getElementById('tf-prio').value = 'media';
+  document.getElementById('tf-status').value = status||'pendiente';
+  renderChecklistEditor();
+  renderAttachList();
+  renderComments();
+  renderHistory();
+  document.getElementById('task-modal').classList.add('open');
+}
+
+function openTask(tid){
+  const t = state.tareas.find(x=>x.id===tid);
+  if(!t) return;
+  editTaskId = tid;
+  modalAttachments = [...(t.attachments||[])];
+  modalComments = [...(t.comments||[])];
+  modalChecklist = JSON.parse(JSON.stringify(t.checklist||[]));
+  modalHistory = [...(t.history||[])];
+  document.getElementById('task-modal-title').textContent = 'Editar Tarea';
+  document.getElementById('delete-task-btn').style.display = 'block';
+  document.getElementById('tf-title').value = t.title||'';
+  document.getElementById('tf-desc').value = t.desc||'';
+  document.getElementById('tf-resp').value = t.resp||'';
+  document.getElementById('tf-due').value = t.due||'';
+  document.getElementById('tf-prio').value = t.prio||'media';
+  document.getElementById('tf-status').value = t.status||'pendiente';
+  document.getElementById('tf-budget').value = t.budget||'';
+  renderChecklistEditor();
+  renderAttachList();
+  renderComments();
+  renderHistory();
+  document.getElementById('task-modal').classList.add('open');
+}
+
+function closeTaskModal(){
+  document.getElementById('task-modal').classList.remove('open');
+}
+
+function saveTask(){
+  const title = document.getElementById('tf-title').value.trim();
+  if(!title){ toast('El título es obligatorio','err'); return; }
+  const now = new Date().toISOString();
+
+  if(editTaskId){
+    const t = state.tareas.find(x=>x.id===editTaskId);
+    if(!t) return;
+    const prevStatus = t.status;
+    t.title = title;
+    t.desc = document.getElementById('tf-desc').value;
+    t.resp = document.getElementById('tf-resp').value;
+    t.due = document.getElementById('tf-due').value;
+    t.prio = document.getElementById('tf-prio').value;
+    t.status = document.getElementById('tf-status').value;
+    t.budget = parseFloat(document.getElementById('tf-budget').value)||0;
+    t.checklist = JSON.parse(JSON.stringify(modalChecklist));
+    t.attachments = [...modalAttachments];
+    t.comments = [...modalComments];
+    if(prevStatus!==t.status){
+      t.history = [...(t.history||[]),{ts:now,user:CFG.username,msg:`Estado cambiado a ${t.status}`}];
+    }
+    t.history = t.history||[];
+    t.history.push({ts:now,user:CFG.username,msg:'Tarea actualizada'});
+    t.updatedAt = now;
+    toast('✅ Tarea actualizada');
+  } else {
+    const cid = state.activeCom;
+    state.tareas.push({
+      id:uid(), comId:cid,
+      title, desc:document.getElementById('tf-desc').value,
+      resp:document.getElementById('tf-resp').value,
+      due:document.getElementById('tf-due').value,
+      prio:document.getElementById('tf-prio').value,
+      status:document.getElementById('tf-status').value,
+      budget:parseFloat(document.getElementById('tf-budget').value)||0,
+      checklist:JSON.parse(JSON.stringify(modalChecklist)),
+      attachments:[...modalAttachments],
+      comments:[...modalComments],
+      history:[{ts:now,user:CFG.username,msg:'Tarea creada'}],
+      createdAt:now, updatedAt:now,
+    });
+    toast('✅ Tarea creada');
+  }
+  save();
+  closeTaskModal();
+  renderBoard();
+}
+
+function deleteTask(){
+  if(!editTaskId) return;
+  if(!confirm('¿Eliminar esta tarea? Esta acción no se puede deshacer.')) return;
+  state.tareas = state.tareas.filter(t=>t.id!==editTaskId);
+  save();
+  closeTaskModal();
+  renderBoard();
+  toast('Tarea eliminada','warn');
+}
+
+// ── CHECKLIST ────────────────────────────────────────────────
+function renderChecklistEditor(){
+  const el = document.getElementById('chk-editor');
+  el.innerHTML = modalChecklist.map((c,i)=>`
+    <div class="chk-item-row">
+      <input type="checkbox" ${c.done?'checked':''} onchange="toggleChk(${i},this.checked)">
+      <input type="text" value="${e(c.text)}" onchange="updateChk(${i},this.value)" placeholder="Subtarea...">
+      <button class="del-chk" onclick="deleteChk(${i})">✕</button>
+    </div>`).join('');
+}
+function addCheckItem(){ modalChecklist.push({id:uid(),text:'',done:false}); renderChecklistEditor(); }
+function toggleChk(i,v){ modalChecklist[i].done=v; }
+function updateChk(i,v){ modalChecklist[i].text=v; }
+function deleteChk(i){ modalChecklist.splice(i,1); renderChecklistEditor(); }
+
+// ── ATTACHMENTS ──────────────────────────────────────────────
+function renderAttachList(){
+  const el = document.getElementById('attach-list');
+  el.innerHTML = modalAttachments.map((a,i)=>`
+    <div class="attach-item">
+      <span class="attach-icon">📎</span>
+      <span class="attach-name"><a href="${e(a.url)}" target="_blank" style="color:var(--gold)">${e(a.name||a.url)}</a></span>
+      <span class="attach-type">${e(a.type||'link')}</span>
+      <button class="attach-del" onclick="deleteAttach(${i})">✕</button>
+    </div>`).join('');
+}
+function addAttach(){
+  const url = document.getElementById('attach-url').value.trim();
+  if(!url){ toast('Pega un link de Drive','err'); return; }
+  const name = url.split('/').pop().split('?')[0]||url;
+  modalAttachments.push({url,name,type:'link',addedAt:new Date().toISOString()});
+  document.getElementById('attach-url').value='';
+  renderAttachList();
+}
+function deleteAttach(i){ modalAttachments.splice(i,1); renderAttachList(); }
+
+// ── COMMENTS ─────────────────────────────────────────────────
+function renderComments(){
+  document.getElementById('comments-list').innerHTML = modalComments.map(c=>`
+    <div class="comment-item">
+      <div><span class="comment-author">${e(c.user)}</span><span class="comment-time">${formatDate(c.ts)}</span></div>
+      <div class="comment-text">${e(c.text)}</div>
+    </div>`).join('') || '<div style="font-size:11px;color:var(--muted)">Sin comentarios aún.</div>';
+}
+function addComment(){
+  const text = document.getElementById('comment-input').value.trim();
+  if(!text) return;
+  modalComments.push({id:uid(),user:CFG.username,text,ts:new Date().toISOString()});
+  document.getElementById('comment-input').value='';
+  renderComments();
+}
+
+// ── HISTORY ──────────────────────────────────────────────────
+function renderHistory(){
+  document.getElementById('history-list').innerHTML = modalHistory.slice().reverse().map(h=>`
+    <div class="history-item">
+      <span>${formatDate(h.ts)}</span>
+      <span><strong>${e(h.user)}</strong>: ${e(h.msg)}</span>
+    </div>`).join('') || '<div style="font-size:11px;color:var(--muted)">Sin historial.</div>';
+}
+
+// ── COMISION MODAL ───────────────────────────────────────────
+function openNewComisionModal(){
+  ['com-name','com-resp','com-budget'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('com-icon').value = '🎯';
+  document.getElementById('com-color').value = '#FFD700';
+  document.getElementById('com-modal').classList.add('open');
+}
+function closeComModal(){ document.getElementById('com-modal').classList.remove('open'); }
+function saveComision(){
+  const name = document.getElementById('com-name').value.trim();
+  if(!name){ toast('El nombre es obligatorio','err'); return; }
+  state.comisiones.push({
+    id:uid(), name,
+    icon:document.getElementById('com-icon').value||'📌',
+    color:document.getElementById('com-color').value||'#FFD700',
+    resp:document.getElementById('com-resp').value,
+    budget:parseFloat(document.getElementById('com-budget').value)||0,
+    createdAt:new Date().toISOString(),
+  });
+  save();
+  closeComModal();
+  renderComisiones();
+  toast('✅ Comisión creada');
+}
+
+// ── CONFIG ───────────────────────────────────────────────────
+function saveConfig(){
+  CFG.scriptUrl = document.getElementById('cfg-script-url').value.trim();
+  CFG.username = document.getElementById('cfg-username').value.trim()||'Usuario';
+  CFG.eventDate = document.getElementById('cfg-event-date').value;
+  document.getElementById('user-name').textContent = CFG.username;
+  save();
+  toast('✅ Configuración guardada');
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify({state,CFG},null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='comisiones_backup.json'; a.click();
+  URL.revokeObjectURL(url);
+  toast('Exportado correctamente');
+}
+function importDataPrompt(){
+  const input = document.createElement('input');
+  input.type='file'; input.accept='.json';
+  input.onchange = (ev)=>{
+    const f = ev.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      try{
+        const d = JSON.parse(e.target.result);
+        if(d.state) state = d.state;
+        if(d.CFG) CFG = {...CFG,...d.CFG};
+        save();
+        location.reload();
+      }catch(err){ toast('Archivo inválido','err'); }
+    };
+    reader.readAsText(f);
+  };
+  input.click();
+}
+function resetConfirm(){
+  if(confirm('¿Resetear TODOS los datos? Esta acción borrará comisiones, tareas y configuración.')){
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+}
+
+// ── UTILS ────────────────────────────────────────────────────
+function e(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function formatDate(iso){
+  if(!iso) return '';
+  try{
+    const d = new Date(iso);
+    return d.toLocaleDateString('es-PE',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  }catch(e){ return iso.split('T')[0]||''; }
+}
+let toastTimer = null;
+function toast(msg, type='ok'){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.classList.remove('show'); }, 3000);
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+function init(){
+  load();
+  seedDefaultComisiones();
+  save();
+  renderDashboard();
+  setSyncStatus(CFG.scriptUrl ? 'ok' : 'local');
+}
+
+init();
+</script>
+</body>
+</html>
